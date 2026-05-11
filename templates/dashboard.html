@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – TaskFlow</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body class="dashboard-page">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="logo-icon">✦</span>
+      <span class="logo-text">TaskFlow</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#tasks"     class="nav-link active">📋 Tasks</a>
+      <a href="#analytics" class="nav-link">📊 Analytics</a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="user-badge">👤 {{ username }}</span>
+      <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ─────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- WS status bar -->
+    <div id="ws-bar" class="ws-bar disconnected">⚡ Connecting…</div>
+
+    <!-- ── Analytics Section ──────────────────────────────────── -->
+    <section id="analytics" class="section">
+      <h2 class="section-title">Analytics</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value" id="stat-total">–</span>
+          <span class="stat-label">Total Tasks</span>
+        </div>
+        <div class="stat-card completed">
+          <span class="stat-value" id="stat-completed">–</span>
+          <span class="stat-label">Completed</span>
+        </div>
+        <div class="stat-card pending">
+          <span class="stat-value" id="stat-pending">–</span>
+          <span class="stat-label">Pending</span>
+        </div>
+        <div class="stat-card progress">
+          <span class="stat-value" id="stat-inprogress">–</span>
+          <span class="stat-label">In Progress</span>
+        </div>
+        <div class="stat-card pct">
+          <span class="stat-value" id="stat-pct">–%</span>
+          <span class="stat-label">Completion Rate</span>
+        </div>
+      </div>
+
+      <!-- Priority breakdown -->
+      <div class="priority-breakdown">
+        <h3>By Priority</h3>
+        <div class="priority-bars" id="priority-bars"></div>
+      </div>
+    </section>
+
+    <!-- ── Tasks Section ──────────────────────────────────────── -->
+    <section id="tasks" class="section">
+      <div class="section-header">
+        <h2 class="section-title">Tasks</h2>
+        <button id="show-add-form" class="btn btn-primary">+ Add Task</button>
+      </div>
+
+      <!-- Add Task Form -->
+      <div id="add-task-form" class="task-form hidden">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Title *</label>
+            <input id="new-title" type="text" placeholder="Task title"/>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="new-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="new-status">
+              <option value="pending" selected>Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="new-desc" rows="2" placeholder="Optional description"></textarea>
+        </div>
+        <div class="form-actions">
+          <button id="save-task-btn" class="btn btn-primary">Save Task</button>
+          <button id="cancel-task-btn" class="btn btn-ghost">Cancel</button>
+        </div>
+        <div id="form-error" class="alert alert-error hidden"></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="filter-priority">
+          <option value="">All Priorities</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <!-- Task List -->
+      <div id="task-list" class="task-list">
+        <p class="empty-state">Loading tasks…</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Edit Task</h3>
+      <input type="hidden" id="edit-id"/>
+      <div class="form-group">
+        <label>Title</label>
+        <input id="edit-title" type="text"/>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="edit-desc" rows="2"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="edit-priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="edit-status">
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div id="edit-error" class="alert alert-error hidden"></div>
+      <div class="form-actions">
+        <button id="save-edit-btn" class="btn btn-primary">Save Changes</button>
+        <button id="cancel-edit-btn" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

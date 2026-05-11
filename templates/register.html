@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – TaskFlow</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">✦</span>
+      <h1>TaskFlow</h1>
+    </div>
+    <h2>Create account</h2>
+    <p class="auth-sub">Start organising your work today</p>
+
+    <div id="error-msg" class="alert alert-error hidden"></div>
+    <div id="success-msg" class="alert alert-success hidden"></div>
+
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="Choose a username"/>
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="your@email.com"/>
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Min. 6 characters"/>
+    </div>
+
+    <button id="register-btn" class="btn btn-primary btn-full">Create Account</button>
+    <p class="auth-footer">Already have an account? <a href="/login">Sign in</a></p>
+  </div>
+
+  <script>
+    document.getElementById("register-btn").addEventListener("click", async () => {
+      const username = document.getElementById("username").value.trim();
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const errEl  = document.getElementById("error-msg");
+      const succEl = document.getElementById("success-msg");
+      errEl.classList.add("hidden");
+      succEl.classList.add("hidden");
+
+      if (password.length < 6) {
+        errEl.textContent = "Password must be at least 6 characters";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, password }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          window.location.href = "/dashboard";
+        } else {
+          errEl.textContent = data.error || "Registration failed";
+          errEl.classList.remove("hidden");
+        }
+      } catch {
+        errEl.textContent = "Network error. Please try again.";
+        errEl.classList.remove("hidden");
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("register-btn").click();
+    });
+  </script>
+</body>
+</html>
